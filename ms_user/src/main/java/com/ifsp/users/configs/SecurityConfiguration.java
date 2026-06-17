@@ -45,6 +45,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(PUBLIC_ROUTES).permitAll()
                         .requestMatchers("/users/me").authenticated()
+                        .requestMatchers("/users/update-profile").authenticated()
                         .requestMatchers(ADMIN_ROUTES).hasRole("ADMINISTRATOR")
                         .requestMatchers(CUSTOMER_ROUTES).hasRole("CUSTOMER")
                         .anyRequest().authenticated()

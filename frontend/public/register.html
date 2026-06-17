@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cadastro</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f0f4f8; font-family: 'Segoe UI', sans-serif; }
+        .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); padding: 40px 36px; width: 100%; max-width: 400px; }
+        h1 { font-size: 1.5rem; color: #1a202c; margin-bottom: 8px; }
+        p.subtitle { font-size: 0.9rem; color: #718096; margin-bottom: 28px; }
+        label { display: block; font-size: 0.85rem; font-weight: 600; color: #4a5568; margin-bottom: 6px; margin-top: 16px; }
+        input, select { width: 100%; padding: 10px 14px; border: 1.5px solid #cbd5e0; border-radius: 8px; font-size: 0.95rem; outline: none; }
+        input:focus, select:focus { border-color: #4299e1; }
+        button { margin-top: 24px; width: 100%; padding: 11px; background: #3182ce; color: #fff; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+        button:hover { background: #2b6cb0; }
+        button:disabled { background: #a0aec0; cursor: not-allowed; }
+        .error { margin-top: 16px; padding: 10px 14px; background: #fff5f5; border: 1px solid #feb2b2; border-radius: 8px; color: #c53030; font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+<div class="card">
+    <h1>Complete seu cadastro</h1>
+    <p class="subtitle">Informe seu nome e cargo para continuar.</p>
+
+    <label for="name">Nome</label>
+    <input type="text" id="name" placeholder="Seu nome completo" />
+
+    <label for="role">Cargo</label>
+    <select id="role">
+        <option value="ROLE_CUSTOMER">Customer</option>
+        <option value="ROLE_ADMINISTRATOR">Administrator</option>
+    </select>
+
+    <button id="btn-cadastrar">Salvar e continuar</button>
+
+    <div id="error-box" class="error" style="display:none;"></div>
+</div>
+
+<script>
+    const token = sessionStorage.getItem('jwt_token');
+    if (!token) window.location.href = '/';
+
+    document.getElementById('btn-cadastrar').addEventListener('click', async () => {
+        const name = document.getElementById('name').value.trim();
+        const role = document.getElementById('role').value;
+        const btn = document.getElementById('btn-cadastrar');
+        const errorBox = document.getElementById('error-box');
+
+        errorBox.style.display = 'none';
+
+        if (!name) {
+            errorBox.textContent = 'O nome é obrigatório.';
+            errorBox.style.display = 'block';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Salvando...';
+
+        try {
+            const response = await fetch('/register', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer ' + token
+                },
+                body: JSON.stringify({ name, role })
+            });
+
+            if (response.ok) {
+                window.location.href = '/dashboard';
+            } else {
+                const data = await response.json();
+                errorBox.textContent = data.message || 'Erro ao salvar perfil.';
+                errorBox.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = 'Salvar e continuar';
+            }
+        } catch (err) {
+            errorBox.textContent = 'Erro de conexão. Tente novamente.';
+            errorBox.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = 'Salvar e continuar';
+        }
+    });
+</script>
+</body>
+</html>

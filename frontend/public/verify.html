@@ -160,11 +160,10 @@
         const data = await response.json();
 
         if (data.success) {
-          // Armazena token JWT no sessionStorage (pode ser null nesta etapa)
           if (data.token) {
             sessionStorage.setItem('jwt_token', data.token);
           }
-          window.location.href = '/dashboard';
+          window.location.href = '/register';
         } else {
           errorBox.textContent = data.message || 'Código inválido ou expirado.';
           errorBox.style.display = 'block';

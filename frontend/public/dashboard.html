@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { min-height: 100vh; background: #f0f4f8; font-family: 'Segoe UI', sans-serif; padding: 40px 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        h1 { font-size: 1.6rem; color: #1a202c; margin-bottom: 8px; }
+        p.subtitle { color: #718096; margin-bottom: 32px; }
+        .card { background: #fff; border-radius: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); padding: 24px; margin-bottom: 16px; }
+        .card h2 { font-size: 1rem; color: #2d3748; margin-bottom: 12px; }
+        button { padding: 10px 20px; background: #3182ce; color: #fff; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-right: 8px; margin-bottom: 8px; }
+        button:hover { background: #2b6cb0; }
+        button.danger { background: #e53e3e; }
+        button.danger:hover { background: #c53030; }
+        .result { margin-top: 12px; padding: 10px 14px; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 0.85rem; color: #2d3748; white-space: pre-wrap; }
+        .success { background: #f0fff4; border-color: #9ae6b4; color: #276749; }
+        .error { background: #fff5f5; border-color: #feb2b2; color: #c53030; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Dashboard</h1>
+    <p class="subtitle">Bem-vindo! Você está autenticado.</p>
+
+    <div class="card">
+        <h2>Endpoint protegido</h2>
+        <button id="btn-protected">Testar endpoint protegido</button>
+        <div id="result-protected" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+        <h2>Meu perfil</h2>
+        <button id="btn-profile">Meu perfil</button>
+        <div id="result-profile" class="result" style="display:none;"></div>
+    </div>
+
+    <div class="card">
+        <h2>Sair</h2>
+        <button class="danger" id="btn-sair">Sair</button>
+    </div>
+</div>
+
+<script>
+    const token = sessionStorage.getItem('jwt_token');
+    if (!token) window.location.href = '/';
+
+    document.getElementById('btn-protected').addEventListener('click', async () => {
+        const el = document.getElementById('result-protected');
+        el.style.display = 'block';
+        el.className = 'result';
+        el.textContent = 'Carregando...';
+        try {
+            const res = await fetch('/api/protected', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const text = await res.text();
+            el.className = res.ok ? 'result success' : 'result error';
+            el.textContent = text;
+        } catch (err) {
+            el.className = 'result error';
+            el.textContent = 'Erro de conexão.';
+        }
+    });
+
+    document.getElementById('btn-profile').addEventListener('click', async () => {
+        const el = document.getElementById('result-profile');
+        el.style.display = 'block';
+        el.className = 'result';
+        el.textContent = 'Carregando...';
+        try {
+            const res = await fetch('http://localhost:8081/users/me', {
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+            const data = await res.json();
+            el.className = res.ok ? 'result success' : 'result error';
+            el.textContent = JSON.stringify(data, null, 2);
+        } catch (err) {
+            el.className = 'result error';
+            el.textContent = 'Erro de conexão.';
+        }
+    });
+
+    document.getElementById('btn-sair').addEventListener('click', () => {
+        sessionStorage.clear();
+        window.location.href = '/';
+    });
+</script>
+</body>
+</html>

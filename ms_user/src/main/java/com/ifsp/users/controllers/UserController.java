@@ -10,6 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import com.ifsp.users.dtos.UpdateProfileDto;
+import com.ifsp.users.entities.User;
+import java.util.List;
 
 @RestController
 @RequestMapping("/users")
@@ -48,5 +51,16 @@ public class UserController {
     @GetMapping("/test/administrator")
     public ResponseEntity<String> adminTest() {
         return ResponseEntity.ok("Acesso de ADMINISTRATOR autorizado!");
+    }
+
+    @PostMapping("/update-profile")
+    public ResponseEntity<UserProfileDto> updateProfile(Authentication authentication,
+                                                        @RequestBody UpdateProfileDto dto) {
+        String email = authentication.getName();
+        User updated = userService.updateProfile(email, dto);
+        List<String> roleNames = updated.getRoles().stream()
+                .map(role -> role.getName().name())
+                .toList();
+        return ResponseEntity.ok(new UserProfileDto(updated.getId(), updated.getEmail(), updated.getName(), roleNames));
     }
 }

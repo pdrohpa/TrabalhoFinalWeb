@@ -12,17 +12,19 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
+import com.ifsp.users.repositories.RoleRepository;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.UUID;
+import java.util.ArrayList;
 
 @Service
 public class UserService {
 
     @Autowired
     private AuthenticationManager authenticationManager;
-
+    @Autowired
+    private RoleRepository roleRepository;
     @Autowired
     private JwtTokenService jwtTokenService;
 
@@ -70,22 +72,48 @@ public class UserService {
                 .map(role -> role.getName().name())
                 .toList();
 
-        return new UserProfileDto(usuario.getId(), usuario.getEmail(), roleNames);
+        return new UserProfileDto(usuario.getId(), usuario.getEmail(), usuario.getName(), roleNames);
     }
-
+    public User updateProfile(String email, UpdateProfileDto dto) {
+        User usuario = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+        usuario.setName(dto.name());
+        Role role = roleRepository.findByName(dto.role())
+                .orElseGet(() -> {
+                    Role nova = new Role();
+                    nova.setName(dto.role());
+                    return roleRepository.save(nova);
+                });
+        usuario.setRoles(new ArrayList<>(List.of(role)));
+        userRepository.save(usuario);
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+    }
+    public RecoveryJwtTokenDto generateTokenForEmail(String email) {
+        User usuario = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+        UserDetailsImpl userDetails = new UserDetailsImpl(usuario);
+        String jwtToken = jwtTokenService.generateToken(userDetails);
+        return new RecoveryJwtTokenDto(jwtToken);
+    }
     public void requestCode(String email) {
-        User usuario = userRepository.findByEmail(email).orElseGet(() -> {
-            var role = Role.builder().name(RoleName.ROLE_CUSTOMER).build();
+        userRepository.findByEmail(email).orElseGet(() -> {
+            Role role = roleRepository.findByName(RoleName.ROLE_CUSTOMER)
+                    .orElseGet(() -> {
+                        Role nova = new Role();
+                        nova.setName(RoleName.ROLE_CUSTOMER);
+                        return roleRepository.save(nova);
+                    });
+
             User temp = User.builder()
                     .email(email)
                     .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                    .roles(List.of(role))
+                    .roles(new ArrayList<>(List.of(role)))
                     .build();
             return userRepository.save(temp);
         });
 
         String codigo = String.format("%06d", new SecureRandom().nextInt(1_000_000));
-
         codigoCacheService.armazenar(email, codigo);
 
         EmailDto emailDto = new EmailDto(

@@ -62,7 +62,45 @@ app.post('/verify-code', async (req, res) => {
     }
   }
 });
+// GET /register → serve register.html
+app.get('/register', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'register.html'));
+});
 
+// POST /register → envia para User Service com token JWT
+app.post('/register', async (req, res) => {
+  const { name, role } = req.body;
+  const token = req.headers.authorization?.split(' ')[1] || req.body.token;
+
+  try {
+    await axios.post(`${USER_SERVICE_URL}/users/update-profile`,
+        { name, role },
+        { headers: { Authorization: `Bearer ${token}` } }
+    );
+    res.json({ success: true });
+  } catch (err) {
+    const msg = err.response?.data?.message || 'Erro ao atualizar perfil.';
+    res.status(err.response?.status || 500).json({ message: msg });
+  }
+});
+
+// GET /dashboard → serve dashboard.html
+app.get('/dashboard', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
+});
+
+// GET /api/protected → proxy para User Service
+app.get('/api/protected', async (req, res) => {
+  const token = req.headers.authorization;
+  try {
+    const response = await axios.get(`${USER_SERVICE_URL}/users/test/customer`, {
+      headers: { Authorization: token }
+    });
+    res.send(response.data);
+  } catch (err) {
+    res.status(err.response?.status || 500).send(err.response?.data || 'Erro.');
+  }
+});
 app.listen(PORT, () => {
   console.log(`Frontend rodando em http://localhost:${PORT}`);
 });

@@ -22,7 +22,7 @@ public class User {
     private String email;
 
     private String password;
-
+    private String name;
     @ManyToMany(fetch = FetchType.EAGER, cascade = CascadeType.PERSIST)
     @JoinTable(
             name = "users_roles",
